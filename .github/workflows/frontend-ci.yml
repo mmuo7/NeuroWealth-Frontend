@@ -3,7 +3,7 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main, master]
+    branches: ["ci/1375-1384-1383-1382"]
   pull_request:
     branches: [main, master]
 
