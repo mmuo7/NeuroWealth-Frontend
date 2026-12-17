@@ -21,6 +21,16 @@ describe("HeroActions + NavWalletStatus integration (#1307)", () => {
   afterEach(cleanup);
 
   it("navbar shows connected state after hero connects wallet", async () => {
+    const connect = mock.fn(async () => {
+      // Simulate successful connection
+      walletState = {
+        ...walletState,
+        connected: true,
+        publicKey: TEST_PUBLIC_KEY,
+        walletName: "Freighter",
+        walletProviderId: "freighter",
+      };
+    });
     let walletState: WalletContextState = {
       connected: false,
       isRestoring: false,
@@ -29,16 +39,7 @@ describe("HeroActions + NavWalletStatus integration (#1307)", () => {
       walletProviderId: undefined,
       networkStatus: { hasMismatch: false, appNetworkLabel: "Testnet" },
       balances: [],
-      connect: mock.fn(async () => {
-        // Simulate successful connection
-        walletState = {
-          ...walletState,
-          connected: true,
-          publicKey: TEST_PUBLIC_KEY,
-          walletName: "Freighter",
-          walletProviderId: "freighter",
-        };
-      }),
+      connect,
       disconnect: () => {},
       refreshBalances: async () => {},
     };
@@ -69,7 +70,7 @@ describe("HeroActions + NavWalletStatus integration (#1307)", () => {
 
     // Wait for connection to complete
     await waitFor(() => {
-      assert.equal((walletState.connect as ReturnType<typeof mock.fn>).mock.calls.length, 1);
+      assert.equal(connect.mock.callCount(), 1);
     });
 
     // Re-render with updated wallet state

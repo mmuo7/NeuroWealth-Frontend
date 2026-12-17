@@ -1,9 +1,15 @@
+import { getActiveLocale, subscribeToLocaleChange } from "@/lib/i18n/locale-state";
 import {
-  getActiveIntlLocale,
-  getActiveLocale,
-  subscribeToLocaleChange,
-} from "@/lib/i18n/locale-state";
+  getDisplayCurrency,
+  getDisplayLocale,
+  normalizeDisplayCurrency,
+  normalizeDisplayLocale,
+  subscribeDisplayPreferences,
+  type DisplayPreferences,
+} from "@/lib/i18n/display-preferences";
 import { dictionaries } from "@/lib/i18n/messages";
+
+export type FormatOverrides = DisplayPreferences;
 
 const numberFormatCache = new Map<string, Intl.NumberFormat>();
 const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>();
@@ -13,9 +19,8 @@ export function clearFormatterCache(): void {
   dateTimeFormatCache.clear();
 }
 
-subscribeToLocaleChange(() => {
-  clearFormatterCache();
-});
+subscribeToLocaleChange(clearFormatterCache);
+subscribeDisplayPreferences(clearFormatterCache);
 
 function buildCacheKey(
   locale: string,
@@ -38,8 +43,8 @@ function buildCacheKey(
 
 function getCachedNumberFormat(
   options?: Intl.NumberFormatOptions,
+  locale = getDisplayLocale(),
 ): Intl.NumberFormat {
-  const locale = getActiveIntlLocale();
   const key = buildCacheKey(
     locale,
     options as Record<string, unknown> | undefined,
@@ -55,7 +60,7 @@ function getCachedNumberFormat(
 function getCachedDateTimeFormat(
   options?: Intl.DateTimeFormatOptions,
 ): Intl.DateTimeFormat {
-  const locale = getActiveIntlLocale();
+  const locale = getDisplayLocale();
   const key = buildCacheKey(
     locale,
     options as Record<string, unknown> | undefined,
@@ -70,7 +75,6 @@ function getCachedDateTimeFormat(
 
 const CURRENCY_OPTIONS: Intl.NumberFormatOptions = {
   style: "currency",
-  currency: "USD",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 };
@@ -88,14 +92,12 @@ const APY_OPTIONS: Intl.NumberFormatOptions = {
 
 const PRECISE_CURRENCY_OPTIONS: Intl.NumberFormatOptions = {
   style: "currency",
-  currency: "USD",
   minimumFractionDigits: 2,
   maximumFractionDigits: 8,
 };
 
 const COMPACT_CURRENCY_OPTIONS: Intl.NumberFormatOptions = {
   style: "currency",
-  currency: "USD",
   notation: "compact",
   maximumFractionDigits: 1,
 };
@@ -103,12 +105,16 @@ const COMPACT_CURRENCY_OPTIONS: Intl.NumberFormatOptions = {
 const TIMESTAMP_OPTIONS: Intl.DateTimeFormatOptions = {
   month: "short",
   day: "numeric",
+  year: "numeric",
   hour: "numeric",
   minute: "2-digit",
 };
 
-function getCurrencyFormatter() {
-  return getCachedNumberFormat(CURRENCY_OPTIONS);
+function getCurrencyFormatter(options: Intl.NumberFormatOptions, overrides?: FormatOverrides) {
+  return getCachedNumberFormat(
+    { ...options, currency: normalizeDisplayCurrency(overrides?.currency) ?? getDisplayCurrency() },
+    normalizeDisplayLocale(overrides?.locale) ?? getDisplayLocale(),
+  );
 }
 
 function getPercentFormatter() {
@@ -119,20 +125,16 @@ function getApyFormatter() {
   return getCachedNumberFormat(APY_OPTIONS);
 }
 
-function getPreciseCurrencyFormatter() {
-  return getCachedNumberFormat(PRECISE_CURRENCY_OPTIONS);
-}
-
 function getTimestampFormatter() {
   return getCachedDateTimeFormat(TIMESTAMP_OPTIONS);
 }
 
 export function formatCurrency(value: number, overrides?: FormatOverrides): string {
-  return getCurrencyFormatter(overrides).format(value);
+  return getCurrencyFormatter(CURRENCY_OPTIONS, overrides).format(value);
 }
 
 export function formatSignedCurrency(value: number, overrides?: FormatOverrides): string {
-  const absoluteValue = getCurrencyFormatter(overrides).format(Math.abs(value));
+  const absoluteValue = getCurrencyFormatter(CURRENCY_OPTIONS, overrides).format(Math.abs(value));
   const roundedValue = Number(value.toFixed(2));
 
   if (roundedValue > 0) {
@@ -182,7 +184,7 @@ export function numericSign(value: number): NumericSign {
  * fraction digits so the underlying value is never silently truncated.
  */
 export function formatCurrencyPrecise(value: number, overrides?: FormatOverrides): string {
-  return getPreciseCurrencyFormatter(overrides).format(value);
+  return getCurrencyFormatter(PRECISE_CURRENCY_OPTIONS, overrides).format(value);
 }
 
 /**
@@ -203,8 +205,8 @@ export function formatApyRange(min: number, max: number): string {
 /**
  * Compact currency for dense widgets (e.g. $12.3K). Locale-aware.
  */
-export function formatCompactCurrency(value: number): string {
-  return getCachedNumberFormat(COMPACT_CURRENCY_OPTIONS).format(value);
+export function formatCompactCurrency(value: number, overrides?: FormatOverrides): string {
+  return getCurrencyFormatter(COMPACT_CURRENCY_OPTIONS, overrides).format(value);
 }
 
 export function formatTimestamp(value: string): string {

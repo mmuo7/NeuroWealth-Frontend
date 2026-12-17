@@ -284,6 +284,7 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   UNAUTHORIZED: "Authentication required. Please sign in again.",
   FORBIDDEN: "You do not have permission to perform this action.",
   NOT_FOUND: "The requested resource was not found.",
+  UNSUPPORTED_MEDIA_TYPE: "The request media type is not supported.",
   PAYLOAD_TOO_LARGE: "Request body is too large.",
   RATE_LIMITED: "Too many requests. Please try again later.",
   INTERNAL_ERROR: "The service could not complete the request.",

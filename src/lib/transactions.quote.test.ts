@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { buildTransactionQuote } from '@/lib/transactions';
 import { dictionaries } from '@/lib/i18n/messages';
 
-const tContext = dictionaries.en.transactions.domain;
+const tContext = dictionaries.en.transactions.domain.context;
 
 test('buildTransactionQuote works with proper context', () => {
   const kind = 'deposit' as const;
@@ -12,7 +12,7 @@ test('buildTransactionQuote works with proper context', () => {
     amount: '100',
     walletConnected: true,
     walletAddress: '',
-  } as any;
+  };
 
   const quote = buildTransactionQuote(kind, values, tContext);
 

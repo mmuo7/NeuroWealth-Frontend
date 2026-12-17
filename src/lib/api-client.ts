@@ -293,6 +293,13 @@ export type ServerFetchTimeoutResult =
   | { timedOut: true }
   | { timedOut: false };
 
+export class ServerFetchTimeoutError extends Error {
+  constructor() {
+    super("Backend request timed out.");
+    this.name = "ServerFetchTimeoutError";
+  }
+}
+
 /**
  * Create a pre-configured raw fetch for server-side route handlers that proxy
  * to the real backend (NEUROWEALTH_API_BASE_URL) but need the unparsed
